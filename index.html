@@ -44,7 +44,7 @@ tr.th td{background:#f7c873}.help{font-size:12px;margin-top:8px;line-height:1.6}
 <div><span>ADVANCE (कुल)</span><b id="sad">0</b></div>
 <div><span>BALANCE</span><b id="sb" class="big">0</b></div>
 </div>
-<div class="help">Box दबाएँ: ऊपर आधा = सुबह (10:30–4) · नीचे आधा = शाम (4–10) · पूरा भरा = दोनों · लाल = Absent · खाली = कुछ नहीं<br>गुरुवार (नारंगी) = Week off, कटौती नहीं · हर 7 छुट्टी पर 1 दिन extra कटौती · 1 दिन की salary = Monthly Pay ÷ महीने के दिन</div>
+<button id="dl" style="width:100%;margin-top:10px">📥 Card Download (Image)</button><div class="help">Box दबाएँ: ऊपर आधा = सुबह (10:30–4) · नीचे आधा = शाम (4–10) · पूरा भरा = दोनों · लाल = Absent · खाली = कुछ नहीं<br>गुरुवार (नारंगी) = Week off, कटौती नहीं · हर 7 छुट्टी पर 1 दिन extra कटौती · 1 दिन की salary = Monthly Pay ÷ महीने के दिन</div>
 </div>
 <script>
 const $=id=>document.getElementById(id);
@@ -88,5 +88,45 @@ $('rows').addEventListener('input',e=>{
 $('mon').addEventListener('change',e=>{if(e.target.value){m=e.target.value;build()}});
 function shift(d){const [y,mo]=m.split('-').map(Number),x=new Date(y,mo-1+d,1);m=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0');build()}
 $('pv').onclick=()=>shift(-1);$('nx').onclick=()=>shift(1);
+$('dl').onclick=()=>{
+ const [y,mo]=m.split('-').map(Number),dm=new Date(y,mo,0).getDate();
+ const W=760,RH=46,T=285,SY=T+(dm+1)*RH+35,H=SY+10*42+40;
+ const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
+ const INK='#2b2a22',BL='#1e1b6e',F='sans-serif';
+ x.fillStyle='#fbf3a6';x.fillRect(0,0,W,H);
+ x.strokeStyle=INK;x.lineWidth=5;x.strokeRect(10,10,W-20,H-20);
+ x.fillStyle=INK;x.textBaseline='middle';x.textAlign='center';x.font='bold 36px '+F;x.fillText('MASTER CARD',W/2,55);
+ x.textAlign='left';x.font='26px '+F;
+ [['Factory',$('fac').value],['Worker',$('wn').value],['Month',m],['Monthly Pay',S.pay?'₹'+S.pay:'']].forEach((r,k)=>{
+  const yy=108+k*45;x.fillStyle=INK;x.font='bold 26px '+F;x.fillText(r[0],30,yy);
+  x.font='26px '+F;x.fillStyle=BL;x.fillText(r[1],230,yy);
+  x.strokeStyle=INK;x.lineWidth=1.5;x.beginPath();x.moveTo(220,yy+18);x.lineTo(W-30,yy+18);x.stroke();});
+ const C=[25,125,215,345,475,605,735];
+ const cell=(c,rw,fill)=>{if(fill){x.fillStyle=fill;x.fillRect(C[c],T+rw*RH,C[c+1]-C[c],RH);}x.strokeStyle=INK;x.lineWidth=1.5;x.strokeRect(C[c],T+rw*RH,C[c+1]-C[c],RH);};
+ const txt=(s,c,rw,f,col)=>{x.textAlign='center';x.fillStyle=col||INK;x.font=f;x.fillText(s,(C[c]+C[c+1])/2,T+rw*RH+RH/2);};
+ ['Date','Shift','Photo','Computer','Adv','Total'].forEach((h,c)=>{cell(c,0,'#e8dc7a');txt(h,c,0,'bold 20px '+F);});
+ const DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+ for(let i=1;i<=dm;i++){
+  const r=S.d[i]||{},wd=new Date(y,mo-1,i).getDay(),fill=wd==4?'#f7c873':null;
+  for(let c=0;c<6;c++)cell(c,i,fill);
+  x.textAlign='center';x.fillStyle=INK;x.font='bold 20px '+F;x.fillText(String(i),C[0]+30,T+i*RH+16);
+  x.font='14px '+F;x.fillText(DN[wd],C[0]+30,T+i*RH+34);
+  const bx=(C[1]+C[2])/2-15,by=T+i*RH+8;
+  x.strokeStyle=INK;x.lineWidth=2;x.strokeRect(bx,by,30,30);
+  x.fillStyle=BL;
+  if(r.s==1)x.fillRect(bx,by,30,15);if(r.s==2)x.fillRect(bx,by+15,30,15);if(r.s==3)x.fillRect(bx,by,30,30);
+  if(r.s==4){x.fillStyle='#d93a22';x.fillRect(bx,by,30,30);x.fillStyle='#fff';x.font='bold 20px '+F;x.fillText('A',bx+15,by+16);}
+  if(r.p)txt(r.p,2,i,'bold 22px '+F,BL);
+  if(r.c)txt(r.c,3,i,'bold 22px '+F,BL);
+  if(r.a)txt(r.a,4,i,'bold 22px '+F,'#d93a22');
+  const tt=(parseFloat(r.p)||0)+(parseFloat(r.c)||0);if(tt)txt(String(tt),5,i,'bold 22px '+F);
+ }
+ const L=[['Present days','sp'],['Absent days','sa'],['Half days','sh2'],['Photo commission','s1'],['Computer commission','s2'],['Leave deduction','sd1'],['7-leave extra deduction','sd2'],['TOTAL PAY','st'],['ADVANCE','sad'],['BALANCE','sb']];
+ L.forEach((r,k)=>{const yy=SY+k*42+20,b=k>=7;
+  x.strokeStyle=INK;x.lineWidth=1.5;x.beginPath();x.moveTo(25,yy+21);x.lineTo(735,yy+21);x.stroke();
+  x.textAlign='left';x.fillStyle=INK;x.font=(b?'bold 28px ':'24px ')+F;x.fillText(r[0],30,yy);
+  x.textAlign='right';x.font='bold '+(b?'30px ':'24px ')+F;x.fillText($(r[1]).textContent,730,yy);});
+ cv.toBlob(bl=>{const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download='master-card-'+m+'.png';document.body.appendChild(a);a.click();a.remove();},'image/png');
+};
 build();
 </script></body></html>
