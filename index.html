@@ -26,7 +26,7 @@ td input{border:0;text-align:center;font-size:16px;font-weight:600}
 .big{font-size:18px;font-weight:800}
 .nav{display:flex;gap:6px;margin-bottom:6px}
 button{font:inherit;padding:6px 12px;border:2px solid var(--ink);background:var(--card);border-radius:8px;font-weight:700}
-.help{font-size:12px;margin-top:8px;line-height:1.6}
+tr.th td{background:#f7c873}.help{font-size:12px;margin-top:8px;line-height:1.6}
 </style></head><body>
 <div class="card">
 <span class="title">MASTER CARD</span>
@@ -37,14 +37,14 @@ button{font:inherit;padding:6px 12px;border:2px solid var(--ink);background:var(
 <table><thead><tr><th>Date</th><th>Shift</th><th>Photo ₹</th><th>Computer ₹</th><th>Adv ₹</th><th>Total</th></tr></thead><tbody id="rows"></tbody></table>
 <div class="sum">
 <div><span>Present दिन</span><b id="sp">0</b></div>
-<div><span>Absent दिन</span><b id="sa">0</b></div>
+<div><span>Absent दिन</span><b id="sa">0</b></div><div><span>Half day</span><b id="sh2">0</b></div><div><span>छुट्टी की कटौती</span><b id="sd1">0</b></div><div><span>7 छुट्टी पर extra कटौती</span><b id="sd2">0</b></div>
 <div><span>Photo commission</span><b id="s1">0</b></div>
 <div><span>Computer commission</span><b id="s2">0</b></div>
 <div><span>TOTAL PAY</span><b id="st" class="big">0</b></div>
 <div><span>ADVANCE (कुल)</span><b id="sad">0</b></div>
 <div><span>BALANCE</span><b id="sb" class="big">0</b></div>
 </div>
-<div class="help">Box दबाएँ: ऊपर आधा = सुबह (10:30–4) · नीचे आधा = शाम (4–10) · पूरा भरा = दोनों · लाल = Absent · खाली = कुछ नहीं</div>
+<div class="help">Box दबाएँ: ऊपर आधा = सुबह (10:30–4) · नीचे आधा = शाम (4–10) · पूरा भरा = दोनों · लाल = Absent · खाली = कुछ नहीं<br>गुरुवार (नारंगी) = Week off, कटौती नहीं · हर 7 छुट्टी पर 1 दिन extra कटौती · 1 दिन की salary = Monthly Pay ÷ महीने के दिन</div>
 </div>
 <script>
 const $=id=>document.getElementById(id);
@@ -63,14 +63,14 @@ function build(){
  const [y,mo]=m.split('-').map(Number),days=new Date(y,mo,0).getDate();
  let h='';
  for(let i=1;i<=days;i++){const r=S.d[i]||{};
-  h+=`<tr data-i="${i}"><td>${i}</td><td><div class="sh s${r.s||0}">${r.s==4?'A':''}</div></td><td><input data-k="p" type="number" inputmode="decimal" value="${r.p??''}"></td><td><input data-k="c" type="number" inputmode="decimal" value="${r.c??''}"></td><td><input data-k="a" type="number" inputmode="decimal" value="${r.a??''}" style="color:var(--red)"></td><td class="tot">${fmt(n(r.p)+n(r.c))}</td></tr>`}
+  const th=new Date(y,mo-1,i).getDay()==4;h+=`<tr data-i="${i}"${th?' class="th"':''}><td>${i}${th?'<br><small>Thu</small>':''}</td><td><div class="sh s${r.s||0}">${r.s==4?'A':''}</div></td><td><input data-k="p" type="number" inputmode="decimal" value="${r.p??''}"></td><td><input data-k="c" type="number" inputmode="decimal" value="${r.c??''}"></td><td><input data-k="a" type="number" inputmode="decimal" value="${r.a??''}" style="color:var(--red)"></td><td class="tot">${fmt(n(r.p)+n(r.c))}</td></tr>`}
  $('rows').innerHTML=h;calc();
 }
 function calc(){
- let pr=0,ab=0,p=0,c=0,ad=0;
- Object.values(S.d).forEach(r=>{pr+=r.s==3?1:(r.s==1||r.s==2)?.5:0;if(r.s==4)ab++;p+=n(r.p);c+=n(r.c);ad+=n(r.a)});
- const t=p+c+n(S.pay);
- $('sp').textContent=pr;$('sa').textContent=ab;$('s1').textContent=fmt(p);$('s2').textContent=fmt(c);
+ let pr=0,ab=0,hf=0,p=0,c=0,ad=0;
+ const [yy,mm]=m.split('-').map(Number),dm=new Date(yy,mm,0).getDate();Object.entries(S.d).forEach(([i,r])=>{if(new Date(yy,mm-1,i).getDay()==4&&r.s==4)r={...r,s:0};pr+=r.s==3?1:(r.s==1||r.s==2)?.5:0;if(r.s==4)ab++;if(r.s==1||r.s==2)hf++;p+=n(r.p);c+=n(r.c);ad+=n(r.a)});
+ const lv=ab+hf*.5,per=n(S.pay)/dm,d1=Math.round(lv*per),d2=Math.round(Math.floor(lv/7)*per),t=p+c+n(S.pay)-d1-d2;
+ $('sp').textContent=pr;$('sa').textContent=ab;$('sh2').textContent=hf;$('sd1').textContent='-'+fmt(d1);$('sd2').textContent='-'+fmt(d2);$('s1').textContent=fmt(p);$('s2').textContent=fmt(c);
  $('st').textContent=fmt(t);$('sad').textContent=fmt(ad);$('sb').textContent=fmt(t-ad);
 }
 $('rows').addEventListener('click',e=>{
