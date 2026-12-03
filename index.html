@@ -63,7 +63,7 @@ function build(){
  const [y,mo]=m.split('-').map(Number),days=new Date(y,mo,0).getDate();
  let h='';
  for(let i=1;i<=days;i++){const r=S.d[i]||{};
-  const th=new Date(y,mo-1,i).getDay()==4;h+=`<tr data-i="${i}"${th?' class="th"':''}><td>${i}${th?'<br><small>Thu</small>':''}</td><td><div class="sh s${r.s||0}">${r.s==4?'A':''}</div></td><td><input data-k="p" type="number" inputmode="decimal" value="${r.p??''}"></td><td><input data-k="c" type="number" inputmode="decimal" value="${r.c??''}"></td><td><input data-k="a" type="number" inputmode="decimal" value="${r.a??''}" style="color:var(--red)"></td><td class="tot">${fmt(n(r.p)+n(r.c))}</td></tr>`}
+  const th=new Date(y,mo-1,i).getDay()==4;h+=`<tr data-i="${i}"${th?' class="th"':''}><td>${i}<br><small>${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(y,mo-1,i).getDay()]}</small></td><td><div class="sh s${r.s||0}">${r.s==4?'A':''}</div></td><td><input data-k="p" type="number" inputmode="decimal" value="${r.p??''}"></td><td><input data-k="c" type="number" inputmode="decimal" value="${r.c??''}"></td><td><input data-k="a" type="number" inputmode="decimal" value="${r.a??''}" style="color:var(--red)"></td><td class="tot">${fmt(n(r.p)+n(r.c))}</td></tr>`}
  $('rows').innerHTML=h;calc();
 }
 function calc(){
