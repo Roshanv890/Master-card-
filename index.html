@@ -33,11 +33,11 @@ tr.th td{background:#f7c873}.help{font-size:12px;margin-top:8px;line-height:1.6}
 <div class="nav"><button id="pv">&lt;</button><input type="month" id="mon"><button id="nx">&gt;</button></div>
 <div class="f"><label>Factory / दुकान</label><input id="fac"></div>
 <div class="f"><label>Worker का नाम</label><input id="wn"></div>
-<div class="f"><label>Monthly Pay</label><input id="pay" type="number" inputmode="decimal"></div>
+<div class="f"><label>Monthly Pay</label><input id="pay" type="password" autocomplete="off" inputmode="decimal"><button id="eye" type="button" style="padding:4px 8px">👁️</button></div><div class="f"><label>Loan कुल बाकी</label><input id="lt" type="password" autocomplete="off" inputmode="decimal"><button id="eyeL" type="button" style="padding:4px 8px">👁️</button></div><div class="f"><label>Loan मासिक कटौती</label><input id="le" type="number" inputmode="decimal"></div>
 <table><thead><tr><th>Date</th><th>Shift</th><th>Photo ₹</th><th>Computer ₹</th><th>Adv ₹</th><th>Total</th></tr></thead><tbody id="rows"></tbody></table>
 <div class="sum">
 <div><span>Present दिन</span><b id="sp">0</b></div>
-<div><span>Absent दिन</span><b id="sa">0</b></div><div><span>Half day</span><b id="sh2">0</b></div><div><span>छुट्टी की कटौती</span><b id="sd1">0</b></div><div><span>7 छुट्टी पर extra कटौती</span><b id="sd2">0</b></div>
+<div><span>Absent दिन</span><b id="sa">0</b></div><div><span>Half day</span><b id="sh2">0</b></div><div><span>छुट्टी की कटौती</span><b id="sd1">0</b></div><div><span>7 छुट्टी पर extra कटौती</span><b id="sd2">0</b></div><div><span>Loan कटौती (इस महीने)</span><b id="lc">0</b></div><div><span>Loan बाकी</span><b id="lr">0</b></div>
 <div><span>Photo commission</span><b id="s1">0</b></div>
 <div><span>Computer commission</span><b id="s2">0</b></div>
 <div><span>TOTAL PAY</span><b id="st" class="big">0</b></div>
@@ -54,12 +54,12 @@ const key=()=>'card:'+m;
 function load(){try{S=JSON.parse(localStorage.getItem(key()))||{}}catch(e){S={}}S.d=S.d||{}}
 function save(){try{localStorage.setItem(key(),JSON.stringify(S))}catch(e){}}
 function meta(){try{return JSON.parse(localStorage.getItem('card:meta'))||{}}catch(e){return{}}}
-const n=v=>parseFloat(v)||0;
+const n=v=>parseFloat(v)||0;let V=false,VL=false;
 const fmt=v=>'₹'+v.toLocaleString('en-IN');
 function build(){
  load();const mt=meta();
  $('mon').value=m;$('fac').value=mt.fac||'';$('wn').value=mt.wn||'';
- $('pay').value=S.pay||'';
+ $('pay').value=S.pay||'';$('lt').value=mt.lt||'';$('le').value=mt.le||'';
  const [y,mo]=m.split('-').map(Number),days=new Date(y,mo,0).getDate();
  let h='';
  for(let i=1;i<=days;i++){const r=S.d[i]||{};
@@ -69,9 +69,10 @@ function build(){
 function calc(){
  let pr=0,ab=0,hf=0,p=0,c=0,ad=0;
  const [yy,mm]=m.split('-').map(Number),dm=new Date(yy,mm,0).getDate();Object.entries(S.d).forEach(([i,r])=>{if(new Date(yy,mm-1,i).getDay()==4&&r.s==4)r={...r,s:0};pr+=r.s==3?1:(r.s==1||r.s==2)?.5:0;if(r.s==4)ab++;if(r.s==1||r.s==2)hf++;p+=n(r.p);c+=n(r.c);ad+=n(r.a)});
- const lv=ab+hf*.5,per=n(S.pay)/dm,d1=Math.round(lv*per),d2=Math.round(Math.floor(lv/7)*per),t=p+c+n(S.pay)-d1-d2;
- $('sp').textContent=pr;$('sa').textContent=ab;$('sh2').textContent=hf;$('sd1').textContent='-'+fmt(d1);$('sd2').textContent='-'+fmt(d2);$('s1').textContent=fmt(p);$('s2').textContent=fmt(c);
- $('st').textContent=fmt(t);$('sad').textContent=fmt(ad);$('sb').textContent=fmt(t-ad);
+ const M=meta();let rem=n(M.lt),lc=0;try{const ks=[];for(let k=0;k<localStorage.length;k++){const q=localStorage.key(k);if(/^card:\d{4}-\d{2}$/.test(q))ks.push(q.slice(5))}if(!ks.includes(m))ks.push(m);ks.sort();for(const q of ks){if(q>m)break;const cut=Math.min(n(M.le),rem);rem-=cut;if(q==m)lc=cut}}catch(e){}
+ const lv=ab+hf*.5,per=n(S.pay)/dm,d1=Math.round(lv*per),d2=Math.round(Math.floor(lv/7)*per),t=p+c+n(S.pay)-d1-d2-lc;
+ $('lc').textContent='-'+fmt(lc);$('lr').textContent=VL?fmt(rem):'••••';$('sp').textContent=pr;$('sa').textContent=ab;$('sh2').textContent=hf;$('sd1').textContent=V?'-'+fmt(d1):'••••';$('sd2').textContent=V?'-'+fmt(d2):'••••';$('s1').textContent=fmt(p);$('s2').textContent=fmt(c);
+ $('st').textContent=V?fmt(t):'••••';$('sad').textContent=fmt(ad);$('sb').textContent=V?fmt(t-ad):'••••';
 }
 $('rows').addEventListener('click',e=>{
  const b=e.target.closest('.sh');if(!b)return;
@@ -84,20 +85,22 @@ $('rows').addEventListener('input',e=>{
  r[k]=e.target.value;tr.lastChild.textContent=fmt(n(r.p)+n(r.c));save();calc();
 });
 ['pay'].forEach(id=>$(id).addEventListener('input',e=>{S[id]=e.target.value;save();calc()}));
-['fac','wn'].forEach(id=>$(id).addEventListener('input',e=>{const mt=meta();mt[id]=e.target.value;try{localStorage.setItem('card:meta',JSON.stringify(mt))}catch(x){}}));
+['fac','wn','lt','le'].forEach(id=>$(id).addEventListener('input',e=>{const mt=meta();mt[id]=e.target.value;try{localStorage.setItem('card:meta',JSON.stringify(mt))}catch(x){}calc()}));
 $('mon').addEventListener('change',e=>{if(e.target.value){m=e.target.value;build()}});
 function shift(d){const [y,mo]=m.split('-').map(Number),x=new Date(y,mo-1+d,1);m=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0');build()}
 $('pv').onclick=()=>shift(-1);$('nx').onclick=()=>shift(1);
+$('eye').onclick=()=>{V=!V;$('pay').type=V?'text':'password';$('eye').textContent=V?'🙈':'👁️';calc()};
+$('eyeL').onclick=()=>{VL=!VL;$('lt').type=VL?'text':'password';$('eyeL').textContent=VL?'🙈':'👁️';calc()};
 $('dl').onclick=()=>{
  const [y,mo]=m.split('-').map(Number),dm=new Date(y,mo,0).getDate();
- const W=760,RH=46,T=285,SY=T+(dm+1)*RH+35,H=SY+10*42+40;
+ const W=760,RH=46,T=285,SY=T+(dm+1)*RH+35,H=SY+12*42+40;
  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
  const INK='#2b2a22',BL='#1e1b6e',F='sans-serif';
  x.fillStyle='#fbf3a6';x.fillRect(0,0,W,H);
  x.strokeStyle=INK;x.lineWidth=5;x.strokeRect(10,10,W-20,H-20);
  x.fillStyle=INK;x.textBaseline='middle';x.textAlign='center';x.font='bold 36px '+F;x.fillText('MASTER CARD',W/2,55);
  x.textAlign='left';x.font='26px '+F;
- [['Factory',$('fac').value],['Worker',$('wn').value],['Month',m],['Monthly Pay',S.pay?'₹'+S.pay:'']].forEach((r,k)=>{
+ [['Factory',$('fac').value],['Worker',$('wn').value],['Month',m],['Monthly Pay',S.pay?(V?'₹'+S.pay:'••••'):'']].forEach((r,k)=>{
   const yy=108+k*45;x.fillStyle=INK;x.font='bold 26px '+F;x.fillText(r[0],30,yy);
   x.font='26px '+F;x.fillStyle=BL;x.fillText(r[1],230,yy);
   x.strokeStyle=INK;x.lineWidth=1.5;x.beginPath();x.moveTo(220,yy+18);x.lineTo(W-30,yy+18);x.stroke();});
@@ -121,8 +124,8 @@ $('dl').onclick=()=>{
   if(r.a)txt(r.a,4,i,'bold 22px '+F,'#d93a22');
   const tt=(parseFloat(r.p)||0)+(parseFloat(r.c)||0);if(tt)txt(String(tt),5,i,'bold 22px '+F);
  }
- const L=[['Present days','sp'],['Absent days','sa'],['Half days','sh2'],['Photo commission','s1'],['Computer commission','s2'],['Leave deduction','sd1'],['7-leave extra deduction','sd2'],['TOTAL PAY','st'],['ADVANCE','sad'],['BALANCE','sb']];
- L.forEach((r,k)=>{const yy=SY+k*42+20,b=k>=7;
+ const L=[['Present days','sp'],['Absent days','sa'],['Half days','sh2'],['Photo commission','s1'],['Computer commission','s2'],['Leave deduction','sd1'],['7-leave extra deduction','sd2'],['Loan deduction','lc'],['Loan remaining','lr'],['TOTAL PAY','st'],['ADVANCE','sad'],['BALANCE','sb']];
+ L.forEach((r,k)=>{const yy=SY+k*42+20,b=k>=9;
   x.strokeStyle=INK;x.lineWidth=1.5;x.beginPath();x.moveTo(25,yy+21);x.lineTo(735,yy+21);x.stroke();
   x.textAlign='left';x.fillStyle=INK;x.font=(b?'bold 28px ':'24px ')+F;x.fillText(r[0],30,yy);
   x.textAlign='right';x.font='bold '+(b?'30px ':'24px ')+F;x.fillText($(r[1]).textContent,730,yy);});
